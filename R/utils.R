@@ -235,8 +235,8 @@ clean_cache = function(root="."){
 
 
 #' because base::parseNamespaceFile() is not very handy for my use.
-#' @importFrom cli cli_abort
-#' @importFrom dplyr arrange filter mutate rename select
+#' @importFrom cli cli_warn
+#' @importFrom dplyr arrange distinct filter mutate rename select
 #' @importFrom purrr map map_chr
 #' @importFrom tibble tibble
 #' @importFrom tidyr complete
@@ -254,17 +254,16 @@ parse_namespace = function(file){
 
   rtn$export = rtn$export %>% select(-details)
   rtn$import = rtn$import %>% rename(except=details)
-  rtn$importFrom = rtn$importFrom %>% rename(from=value, what=details)
+  rtn$importFrom = rtn$importFrom %>% rename(from=value, what=details) %>% distinct()
 
   if(anyDuplicated(rtn$importFrom$what)!=0){
     x = rtn$importFrom %>%
       filter(what %in% what[duplicated(what)]) %>%
       arrange(what, from)
     label = paste(x$from, x$what, sep="::")
-    cli_abort(c("Duplicate `importFrom` mention in {.file {file}}",
-                i="{.fun {label}}"),
-              class="autoimport_namespace_dup_error",
-              call=main_caller$env)
+    cli_warn(c("Duplicate `importFrom` mention in {.file {file}}",
+               i="{.fun {label}}"),
+             class="autoimport_namespace_dup_warn")
   }
   rtn
 }
