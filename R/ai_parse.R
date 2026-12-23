@@ -146,7 +146,7 @@ parse_function = function(ref, fun_name, pkg_name, ns, deps, verbose){
 
         if(nrow(imported)>1) {
           dups = .x %>% filter(fun_already_imported) %>% pull(label)
-          #should never happen, `autoimport_namespace_dup_error` first
+          #fun_already_imported is FALSE in get_function_source(); NAMESPACE duplicates warn earlier
           cli_abort(c("There are duplicates in NAMESPACE.", i="Functions: {.fun {dups}}"),
                     .internal=TRUE)
         } else if(nrow(imported)==1){
@@ -172,7 +172,7 @@ parse_function = function(ref, fun_name, pkg_name, ns, deps, verbose){
 #' @param ref a ref
 #' @param pkg_name package name (character)
 #' @param ns result of `parse_namespace()`
-#' @importFrom dplyr arrange bind_rows desc filter lag lead mutate pull select setdiff starts_with
+#' @importFrom dplyr arrange bind_rows desc distinct filter lag lead mutate pull select setdiff starts_with
 #' @importFrom purrr map map_int
 #' @importFrom rlang set_names
 #' @importFrom stringr str_detect str_subset
@@ -223,6 +223,7 @@ parse_ref = function(ref, pkg_name, ns, deps){
       fun_is_base = pkg %in% get_base_packages()
     ) %>%
     select(fun, pkg, label, starts_with("pkg_"), starts_with("fun_")) %>%
+    distinct() %>%
     arrange(fun,
             desc(fun_is_inner),
             desc(fun_is_private),
